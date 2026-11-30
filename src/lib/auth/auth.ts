@@ -1,6 +1,6 @@
 import NextAuth from 'next-auth';
 import GoogleProvider from 'next-auth/providers/google';
-import type { DefaultSession, User, Account } from 'next-auth';
+import type { Account, DefaultSession, Session, User } from 'next-auth';
 import type { JWT } from 'next-auth/jwt';
 
 const adminEmail = process.env.ADMIN_EMAIL?.toLowerCase().trim();
@@ -49,7 +49,7 @@ export const authOptions = {
       const email = user.email?.toLowerCase().trim();
       return email === adminEmail;
     },
-    async jwt({ token, account }: any) {
+    async jwt({ token, account }: { token: JWT; account?: Account | null }) {
       if (account) {
         token.accessToken = account.access_token;
         token.refreshToken = account.refresh_token;
@@ -57,14 +57,10 @@ export const authOptions = {
       }
       return token;
     },
-    async session({ session, token }: any) {
+    async session({ session, token }: { session: Session; token: JWT }) {
       session.accessToken = token.accessToken;
       return session;
     },
-  },
-  pages: {
-    signIn: '/auth/signin',
-    error: '/auth/error',
   },
   session: {
     strategy: 'jwt' as const,

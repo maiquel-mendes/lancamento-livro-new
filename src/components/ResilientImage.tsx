@@ -36,6 +36,8 @@ export function ResilientImage({
   }
 
   return (
+    // Native img is intentional here: this fallback-aware component needs a simple onError handler.
+    // eslint-disable-next-line @next/next/no-img-element
     <img
       src={src}
       alt={alt}

@@ -1,8 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/lib/auth/auth';
+import {
+  AppsScriptAdminError,
+  callAppsScriptAdmin,
+} from '@/lib/appsScriptAdmin';
 
 export async function DELETE(
-  req: NextRequest,
+  _req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
@@ -18,10 +22,27 @@ export async function DELETE(
       return NextResponse.json({ error: 'ID inválido.' }, { status: 400 });
     }
 
-    // In a full implementation, this would delete from Google Sheets or a database
-    // For now, just acknowledge the request
+    const result = await callAppsScriptAdmin<{ deleted: boolean }>({
+      action: 'delete',
+      id: targetId,
+    });
+
+    if (!result.deleted) {
+      return NextResponse.json(
+        { error: 'Reserva não encontrada.' },
+        { status: 404 }
+      );
+    }
+
     return NextResponse.json({ deleted: true });
   } catch (error) {
+    if (error instanceof AppsScriptAdminError) {
+      return NextResponse.json(
+        { error: error.message },
+        { status: error.status }
+      );
+    }
+
     console.error('Error deleting reservation:', error);
     return NextResponse.json(
       { error: 'Erro ao excluir reserva.' },

@@ -20,6 +20,7 @@ const SHEET_HEADERS = [
   'Lançamento Presencial',
   'Quantidade',
   'Dedicatória / Observações',
+  'Sincronizado em',
 ];
 
 const FORMAT_LABELS = {
@@ -61,6 +62,20 @@ function doPost(e) {
       return errorResponse(400, 'Invalid JSON body');
     }
 
+    // Admin actions (delete / mark as synced) are protected by the shared secret.
+    const action = String(data.action || '').toLowerCase();
+    if (action === 'delete' || action === 'mark-synced') {
+      const secret = data.secret || e.parameter?.secret;
+      if (secret !== ADMIN_SECRET) {
+        return errorResponse(401, 'Unauthorized');
+      }
+
+      if (action === 'delete') {
+        return handleDeleteReservation(data.id);
+      }
+      return handleMarkSynced(data.ids, data.syncedAt);
+    }
+
     // Validate required fields
     const validation = validateReservation(data);
     if (!validation.valid) {
@@ -92,6 +107,11 @@ function doGet(e) {
     const secret = e.parameter?.secret;
     if (secret !== ADMIN_SECRET) {
       return errorResponse(401, 'Unauthorized');
+    }
+
+    const action = String(e.parameter?.action || '').toLowerCase();
+    if (action === 'reservations' || action === 'list') {
+      return jsonResponse({ reservations: getReservations() });
     }
 
     const totalCount = getTotalReservations();
@@ -203,12 +223,7 @@ function appendToMasterSheet(data) {
   const ss = SpreadsheetApp.openById(MASTER_SHEET_ID);
   const sheet = ss.getSheets()[0]; // First sheet
 
-  // Ensure headers exist
-  const firstRow = sheet.getRange(1, 1, 1, SHEET_HEADERS.length).getValues()[0];
-  if (firstRow.join(',') !== SHEET_HEADERS.join(',')) {
-    sheet.getRange(1, 1, 1, SHEET_HEADERS.length).setValues([SHEET_HEADERS]);
-    sheet.setFrozenRows(1);
-  }
+  ensureSheetHeaders(sheet);
 
   const reservationId = Utilities.getUuid();
   const now = new Date();
@@ -235,6 +250,89 @@ function appendToMasterSheet(data) {
   return reservationId;
 }
 
+function getMasterSheet() {
+  if (!MASTER_SHEET_ID) {
+    throw new Error('Master Sheet ID not configured. Set MASTER_SHEET_ID in script properties.');
+  }
+  return SpreadsheetApp.openById(MASTER_SHEET_ID).getSheets()[0];
+}
+
+function ensureSheetHeaders(sheet) {
+  const firstRow = sheet.getRange(1, 1, 1, SHEET_HEADERS.length).getValues()[0];
+  if (firstRow.join('|') !== SHEET_HEADERS.join('|')) {
+    sheet.getRange(1, 1, 1, SHEET_HEADERS.length).setValues([SHEET_HEADERS]);
+    sheet.setFrozenRows(1);
+  }
+}
+
+function handleDeleteReservation(rawId) {
+  const id = sanitizeText(rawId, 64);
+  if (!id) {
+    return errorResponse(400, 'ID da reserva inválido.');
+  }
+
+  const sheet = getMasterSheet();
+  ensureSheetHeaders(sheet);
+
+  const lastRow = sheet.getLastRow();
+  if (lastRow <= 1) {
+    return errorResponse(404, 'Reserva não encontrada.');
+  }
+
+  const ids = sheet.getRange(2, 1, lastRow - 1, 1).getValues();
+  const rowsToDelete = [];
+  for (let i = 0; i < ids.length; i++) {
+    if (String(ids[i][0] || '').trim() === id) {
+      rowsToDelete.push(i + 2);
+    }
+  }
+
+  if (rowsToDelete.length === 0) {
+    return errorResponse(404, 'Reserva não encontrada.');
+  }
+
+  rowsToDelete.reverse().forEach((row) => sheet.deleteRow(row));
+  return jsonResponse({ deleted: true, deletedCount: rowsToDelete.length });
+}
+
+function handleMarkSynced(rawIds, rawSyncedAt) {
+  const ids = Array.isArray(rawIds)
+    ? Array.from(new Set(rawIds.map((id) => sanitizeText(id, 64)).filter(Boolean)))
+    : [];
+
+  const syncedAt = sanitizeText(rawSyncedAt, 40) || new Date().toISOString();
+  if (ids.length === 0) {
+    return jsonResponse({ updatedCount: 0, syncedAt });
+  }
+
+  const sheet = getMasterSheet();
+  ensureSheetHeaders(sheet);
+
+  const lastRow = sheet.getLastRow();
+  if (lastRow <= 1) {
+    return jsonResponse({ updatedCount: 0, syncedAt });
+  }
+
+  const idsInSheet = sheet.getRange(2, 1, lastRow - 1, 1).getValues();
+  const syncColumn = SHEET_HEADERS.length;
+  const syncValues = sheet.getRange(2, syncColumn, lastRow - 1, 1).getValues();
+  const targetIds = new Set(ids);
+  let updatedCount = 0;
+
+  for (let i = 0; i < idsInSheet.length; i++) {
+    if (targetIds.has(String(idsInSheet[i][0] || '').trim())) {
+      syncValues[i][0] = syncedAt;
+      updatedCount++;
+    }
+  }
+
+  if (updatedCount > 0) {
+    sheet.getRange(2, syncColumn, lastRow - 1, 1).setValues(syncValues);
+  }
+
+  return jsonResponse({ updatedCount, syncedAt });
+}
+
 function getTotalReservations() {
   if (!MASTER_SHEET_ID) {
     return 0;
@@ -247,35 +345,103 @@ function getTotalReservations() {
   return Math.max(0, lastRow - 1);
 }
 
+/**
+ * Returns the master sheet rows as normalized reservation records.
+ * Labels are converted back to the keys used by the admin UI.
+ */
+function getReservations() {
+  if (!MASTER_SHEET_ID) {
+    return [];
+  }
+
+  const ss = SpreadsheetApp.openById(MASTER_SHEET_ID);
+  const sheet = ss.getSheets()[0];
+  const lastRow = sheet.getLastRow();
+  if (lastRow <= 1) {
+    return [];
+  }
+
+  const rows = sheet
+    .getRange(2, 1, lastRow - 1, SHEET_HEADERS.length)
+    .getValues();
+
+  return rows
+    .filter((row) => String(row[0] || '').trim())
+    .map((row) => ({
+      id: String(row[0]).trim(),
+      createdAt: parseSheetDate(row[1]),
+      fullName: String(row[2] || ''),
+      email: String(row[3] || '').toLowerCase(),
+      whatsapp: String(row[4] || ''),
+      formatPreference: keyFromLabel(row[5], FORMAT_LABELS, 'brasilia_fisico'),
+      dfRegion: String(row[6] || '').trim() === '—' ? '' : String(row[6] || '').trim(),
+      inPersonLaunch: keyFromLabel(row[7], LAUNCH_LABELS, 'talvez'),
+      quantity: String(row[8] || '').trim() || '1 exemplar',
+      notes: String(row[9] || ''),
+      syncedToSheetAt: String(row[10] || '').trim()
+        ? parseSheetDate(row[10])
+        : undefined,
+    }))
+    .reverse();
+}
+
+function keyFromLabel(value, labels, fallback) {
+  const text = String(value || '').trim();
+  for (const key of Object.keys(labels)) {
+    if (labels[key] === text) return key;
+  }
+  return Object.prototype.hasOwnProperty.call(labels, text) ? text : fallback;
+}
+
+function parseSheetDate(value) {
+  if (value instanceof Date) {
+    return value.toISOString();
+  }
+
+  const text = String(value || '').trim();
+  if (!text) {
+    return new Date().toISOString();
+  }
+
+  const direct = new Date(text);
+  if (!isNaN(direct.getTime())) {
+    return direct.toISOString();
+  }
+
+  // Format written by appendToMasterSheet: dd/MM/yyyy, HH:mm:ss (America/Sao_Paulo)
+  const match = text.match(/^(\d{2})\/(\d{2})\/(\d{4})[,\s]+(\d{2}):(\d{2})(?::(\d{2}))?$/);
+  if (match) {
+    return new Date(
+      Date.UTC(
+        Number(match[3]),
+        Number(match[2]) - 1,
+        Number(match[1]),
+        Number(match[4]) - 3,
+        Number(match[5]),
+        Number(match[6] || 0)
+      )
+    ).toISOString();
+  }
+
+  return new Date().toISOString();
+}
+
 function corsResponse() {
-  return ContentService.createTextOutput('')
-    .setMimeType(ContentService.MimeType.TEXT)
-    .setHeaders({
-      'Access-Control-Allow-Origin': '*',
-      'Access-Control-Allow-Methods': 'POST, GET, OPTIONS',
-      'Access-Control-Allow-Headers': 'Content-Type, Origin',
-      'Access-Control-Max-Age': '86400',
-    });
+  return ContentService.createTextOutput('').setMimeType(
+    ContentService.MimeType.TEXT
+  );
 }
 
 function jsonResponse(data, status = 200) {
-  return ContentService.createTextOutput(JSON.stringify(data))
-    .setMimeType(ContentService.MimeType.JSON)
-    .setHeaders({
-      'Access-Control-Allow-Origin': '*',
-      'Access-Control-Allow-Methods': 'POST, GET, OPTIONS',
-      'Access-Control-Allow-Headers': 'Content-Type, Origin',
-    });
+  return ContentService.createTextOutput(JSON.stringify(data)).setMimeType(
+    ContentService.MimeType.JSON
+  );
 }
 
 function errorResponse(status, message) {
-  return ContentService.createTextOutput(JSON.stringify({ error: message }))
-    .setMimeType(ContentService.MimeType.JSON)
-    .setHeaders({
-      'Access-Control-Allow-Origin': '*',
-      'Access-Control-Allow-Methods': 'POST, GET, OPTIONS',
-      'Access-Control-Allow-Headers': 'Content-Type, Origin',
-    });
+  return ContentService.createTextOutput(
+    JSON.stringify({ error: message })
+  ).setMimeType(ContentService.MimeType.JSON);
 }
 
 /**
@@ -300,6 +466,7 @@ function setupMasterSpreadsheet() {
   sheet.setColumnWidth(8, 300); // Launch
   sheet.setColumnWidth(9, 150); // Quantity
   sheet.setColumnWidth(10, 300); // Notes
+  sheet.setColumnWidth(11, 180); // Synced at
   
   console.log('Master Spreadsheet ID:', ss.getId());
   console.log('Spreadsheet URL:', ss.getUrl());

@@ -1,5 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/lib/auth/auth';
+import {
+  AppsScriptAdminError,
+  callAppsScriptAdmin,
+} from '@/lib/appsScriptAdmin';
 
 export async function POST(req: NextRequest) {
   try {
@@ -10,19 +14,40 @@ export async function POST(req: NextRequest) {
 
     const body = await req.json().catch(() => ({}));
     const ids = Array.isArray(body?.ids)
-      ? body.ids.filter((id: unknown): id is string => typeof id === 'string')
+      ? Array.from(
+          new Set(
+            body.ids
+              .filter((id: unknown): id is string => typeof id === 'string')
+              .map((id: string) => id.trim().slice(0, 64))
+              .filter(Boolean)
+          )
+        ).slice(0, 500)
       : [];
 
+    const syncedAt = new Date().toISOString();
+
     if (ids.length === 0) {
-      return NextResponse.json({ updatedCount: 0, syncedAt: new Date().toISOString() });
+      return NextResponse.json({ updatedCount: 0, syncedAt });
     }
 
-    // In a full implementation, this would update a local database or the Google Sheets
-    // For now, just acknowledge the request
-    const now = new Date().toISOString();
+    const result = await callAppsScriptAdmin<{
+      updatedCount: number;
+      syncedAt: string;
+    }>({
+      action: 'mark-synced',
+      ids,
+      syncedAt,
+    });
 
-    return NextResponse.json({ updatedCount: ids.length, syncedAt: now });
+    return NextResponse.json(result);
   } catch (error) {
+    if (error instanceof AppsScriptAdminError) {
+      return NextResponse.json(
+        { error: error.message },
+        { status: error.status }
+      );
+    }
+
     console.error('Error marking reservations as synced:', error);
     return NextResponse.json(
       { error: 'Erro ao marcar reservas como sincronizadas.' },

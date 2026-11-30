@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { LogOut } from 'lucide-react';
-import { signIn, signOut, useSession } from 'next-auth/react';
+import { signOut, useSession } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
 import { BOOK_ASSETS, BOOK_METADATA } from '@/data/bookContent';
 import { ResilientImage } from '@/components/ResilientImage';
@@ -52,10 +52,6 @@ export default function LandingPage() {
       el?.scrollIntoView({ behavior: 'smooth' });
     }
   };
-
-  const handleLogin = useCallback(async () => {
-    await signIn('google', { callbackUrl: '/author' });
-  }, []);
 
   const handleLogout = useCallback(async () => {
     await signOut({ callbackUrl: '/' });
@@ -173,6 +169,22 @@ export default function LandingPage() {
       </header>
 
       <main id="topo">
+        {/* Hero Panoramic Cover Banner */}
+        <section className="pt-6 pb-8 md:pt-8 md:pb-12">
+          <div className="mx-auto max-w-6xl px-6">
+            <div className="overflow-hidden rounded-xl border border-white/15 bg-[#141619]">
+              <ResilientImage
+                src={BOOK_ASSETS.heroBanner}
+                alt="Pré-lançamento oficial do livro A Ordem no Cárcere de Maiquel Mendes"
+                loading="eager"
+                fetchPriority="high"
+                className="h-auto w-full object-cover"
+                fallbackTitle="A Ordem no Cárcere — Pré-Lançamento Oficial"
+              />
+            </div>
+          </div>
+        </section>
+
         {/* Primary Conversion Section: Modalities + Embedded Form */}
         <section id="modalidades" className="pb-16">
           <div className="mx-auto grid max-w-6xl items-start gap-10 px-6 lg:grid-cols-12">
@@ -231,7 +243,7 @@ export default function LandingPage() {
               </div>
 
               <blockquote className="rounded-xl border border-white/10 bg-[#141619] p-5 text-xs leading-relaxed text-neutral-300 italic">
-                "{BOOK_METADATA.quote}"
+                &ldquo;{BOOK_METADATA.quote}&rdquo;
                 <span className="mt-2 block font-semibold not-italic text-[#E5A93C]">
                   — {BOOK_METADATA.author}
                 </span>
@@ -240,22 +252,6 @@ export default function LandingPage() {
 
             <div className="lg:col-span-7">
               <PreLaunchForm onSubmitted={fetchSummaryCount} />
-            </div>
-          </div>
-        </section>
-
-        {/* Hero Panoramic Cover Banner - moved after form for better UX */}
-        <section className="pt-6 pb-8 md:pt-8 md:pb-12">
-          <div className="mx-auto max-w-6xl px-6">
-            <div className="overflow-hidden rounded-xl border border-white/15 bg-[#141619]">
-              <ResilientImage
-                src={BOOK_ASSETS.heroBanner}
-                alt="Pré-lançamento oficial do livro A Ordem no Cárcere de Maiquel Mendes"
-                loading="eager"
-                fetchPriority="high"
-                className="h-auto w-full object-cover"
-                fallbackTitle="A Ordem no Cárcere — Pré-Lançamento Oficial"
-              />
             </div>
           </div>
         </section>
