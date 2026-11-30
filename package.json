@@ -1,5 +1,5 @@
 {
-  "name": "lancamento-livro-new",
+  "name": "lancamento-livro",
   "version": "0.1.0",
   "private": true,
   "scripts": {
@@ -9,18 +9,25 @@
     "lint": "eslint"
   },
   "dependencies": {
-    "next": "16.4.6",
-    "react": "19.3.0",
-    "react-dom": "19.3.0"
+    "next": "15.3.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "lucide-react": "^0.546.0",
+    "motion": "^12.23.24",
+    "three": "^0.187.0",
+    "firebase": "^13.4.0",
+    "next-auth": "^5.0.0-beta.25",
+    "@vercel/kv": "^3.0.0"
   },
   "devDependencies": {
-    "@tailwindcss/turbopack": "4.3.3",
-    "@types/node": "^20",
+    "@tailwindcss/turbopack": "^4.3.3",
+    "@types/node": "^22",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "@types/three": "^0.187.0",
     "eslint": "^9",
-    "eslint-config-next": "16.4.6",
-    "tailwindcss": "4.3.3",
+    "eslint-config-next": "15.3.0",
+    "tailwindcss": "^4.3.3",
     "typescript": "^5"
   }
 }
