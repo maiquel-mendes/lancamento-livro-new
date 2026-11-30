@@ -7,7 +7,8 @@ Migração do Vite + Express para Next.js 15 App Router com NextAuth.js e Google
 ## Tech Stack
 - **Framework**: Next.js 15 (App Router)
 - **Auth**: NextAuth.js v5 (Google OAuth, email allowlist: ADMIN_EMAIL)
-- **Styling**: Tailwind CSS v4
+- **Styling**: Tailwind CSS v4 via PostCSS (`postcss.config.mjs`)
+- **Lint**: ESLint 9 com config plana (`eslint.config.mjs`)
 - **Backend**: Vercel Serverless Functions + Google Apps Script Web App (standalone)
 - **Rate Limiting**: Edge Middleware (in-memory store, KV-ready)
 - **Deploy**: Vercel Free Tier
@@ -30,8 +31,11 @@ Migração do Vite + Express para Next.js 15 App Router com NextAuth.js e Google
 /src/lib/auth/auth.ts   # NextAuth config (scopes Google: Forms, Sheets)
 /src/lib/sheetsApi.ts   # Server-side Google Sheets API
 /src/lib/formsApi.ts    # Server-side Google Forms API
+/src/lib/appsScriptAdmin.ts  # Helper server-side para ações admin no Apps Script
 /apps-script/Code.gs    # Google Apps Script Web App (standalone)
 /apps-script/appsscript.json  # Apps Script manifest
+/postcss.config.mjs     # Plugin oficial @tailwindcss/postcss
+/eslint.config.mjs      # Config plana do ESLint 9
 /middleware.ts          # Edge: rate limit, security headers, auth guard
 ```
 
@@ -41,6 +45,12 @@ Migração do Vite + Express para Next.js 15 App Router com NextAuth.js e Google
 - **Middleware**: protege `/author/*` e `/api/admin/*` com rate limiting
 - **Rate limit**: 10 req/min no formulário público, 60 req/min em APIs admin
 - **CSP**: permite fonts.googleapis.com, script.google.com, apis.google.com
+- **Tailwind v4**: compilação por `@tailwindcss/postcss` em dev/build; nunca usar `@tailwindcss/turbopack` como caminho exclusivo
+- **ESLint 9**: config plana sem `eslint-config-next` (o `@rushstack/eslint-patch` é incompatível com flat config)
+- **NextAuth**: usar páginas nativas `/api/auth/signin` e `/api/auth/error`; não existem rotas customizadas `/auth/signin` ou `/auth/error`
+- **Fonte canonical das reservas**: planilha mestra do Apps Script; as APIs admin leem, excluem e marcam sincronização nela
+- **Apps Script**: ações administrativas protegidas por `ADMIN_SECRET` (`action=reservations`, `action=delete`, `action=mark-synced`)
+- **Respostas Apps Script**: apenas `ContentService.createTextOutput(...).setMimeType(...)`; `setHeaders()` não existe em `TextOutput` e não é necessário (chamadas são server-to-server)
 
 ## Environment Variables (.env)
 ```
@@ -84,6 +94,10 @@ npm run lint       # ESLint
    - Execute as: Me
    - Who has access: Anyone
 6. Copiar URL → definir `APPS_SCRIPT_URL` no .env
+7. A planilha mestra possui a coluna `Sincronizado em` (K), criada/atualizada automaticamente pelo `Code.gs`
+8. Após qualquer alteração em `Code.gs`: Deploy → Manage deployments → Edit → Version: New
+   - Editando o deployment existente a URL permanece a mesma
+   - Se criar um deployment novo, atualize `APPS_SCRIPT_URL`
 
 ## Branching Strategy
 - `main`: protegida, sem commits diretos
@@ -94,6 +108,7 @@ npm run lint       # ESLint
 
 ## Security
 - Somente `ADMIN_EMAIL` pode acessar `/author` e APIs admin
+- Ações administrativas no Apps Script exigem `ADMIN_SECRET` compartilhado
 - Apps Script valida origem (ALLOWED_ORIGINS)
 - Rate limiting por IP no Edge Middleware
 - Security headers: X-Content-Type-Options, X-Frame-Options, CSP, Referrer-Policy, Permissions-Policy

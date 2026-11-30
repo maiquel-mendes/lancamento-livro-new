@@ -5,14 +5,15 @@ Landing page de pré-lançamento do livro *"A Ordem no Cárcere: Como o Estado a
 ## Stack
 - Next.js 15 (App Router)
 - NextAuth.js v5 (Google OAuth)
-- Tailwind CSS v4
+- Tailwind CSS v4 (PostCSS)
+- ESLint 9 (config plana)
 - Vercel Serverless Functions
 - Google Apps Script Web App (para gravação no Google Sheets)
 - Three.js (visualizador 3D do livro)
 
 ## Funcionalidades
 - **Pública**: formulário de reserva de pré-lançamento, contador em tempo real, visualizador 3D 360°, FAQ, seção sobre a obra
-- **Admin** (apenas autor via OAuth): lista de reservas, filtros, busca, export CSV, criação/sincronização com Google Sheets, criação de Google Forms complementar
+- **Admin** (apenas autor via OAuth): lista de reservas lida da planilha mestra, filtros, busca, export CSV, exclusão, marcação como sincronizada, criação/sincronização com Google Sheets, criação de Google Forms complementar
 
 ## Regras do Projeto
 - Não mude o design, copy ou estrutura visual existente
@@ -58,6 +59,7 @@ npm run start
 ```bash
 npm run lint
 ```
+O projeto usa config plana em `eslint.config.mjs`. Não reintroduzir `eslint-config-next`: ele carrega `@rushstack/eslint-patch`, incompatível com o carregamento de config do ESLint 9.
 
 ## Deploy na Vercel
 1. Conecte o repositório ao [Vercel](https://vercel.com)
@@ -74,6 +76,15 @@ npm run lint
    - Executar como: Eu
    - Quem tem acesso: Qualquer pessoa
 7. Copie a URL e defina como `APPS_SCRIPT_URL` nas variáveis de ambiente
+8. Sempre que `Code.gs` for alterado, publique uma nova versão: **Manage deployments → Edit → Version: New**. Editando o deployment existente a URL continua a mesma.
+
+### Endpoints do Web App
+- `POST` sem `action`: registra reserva pública (usa o corpo do formulário)
+- `GET ?secret=...&action=reservations`: lista reservas da planilha mestra
+- `POST` com `{ action: "delete", id, secret }`: remove uma reserva
+- `POST` com `{ action: "mark-synced", ids, syncedAt, secret }`: grava o timestamp na coluna `Sincronizado em`
+
+As respostas usam somente `ContentService.createTextOutput(...).setMimeType(...)`. Não usar `setHeaders()` em `TextOutput` — o método não existe e quebra o Web App.
 
 ## Estrutura de Branches
 ```

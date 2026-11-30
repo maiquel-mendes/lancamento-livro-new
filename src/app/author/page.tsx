@@ -137,7 +137,8 @@ export default function AuthorPage() {
 
   const markReservationsSynced = async (ids: string[]) => {
     if (!session?.accessToken || ids.length === 0) return;
-    await fetch('/api/admin/reservations/mark-synced', {
+
+    const res = await fetch('/api/admin/reservations/mark-synced', {
       method: 'POST',
       headers: {
         Authorization: `Bearer ${session.accessToken}`,
@@ -145,6 +146,12 @@ export default function AuthorPage() {
       },
       body: JSON.stringify({ ids }),
     });
+
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}));
+      throw new Error(data.error || 'Erro ao marcar reservas como sincronizadas.');
+    }
+
     await loadReservations();
   };
 
@@ -595,11 +602,12 @@ export default function AuthorPage() {
                 onSubmit={handleConnectSheet}
                 className="border-t border-white/10 pt-4"
               >
-                <label className="block text-xs font-medium text-neutral-400">
+                <label htmlFor="sheet-url-input" className="block text-xs font-medium text-neutral-400">
                   Ou conectar planilha existente (URL ou ID)
                 </label>
                 <div className="mt-2 flex gap-2">
                   <input
+                    id="sheet-url-input"
                     type="text"
                     value={sheetUrlInput}
                     onChange={(e) => setSheetUrlInput(e.target.value)}
@@ -751,6 +759,14 @@ export default function AuthorPage() {
                         <td className="py-3 pr-4 font-mono tabular-nums text-neutral-400 whitespace-nowrap">
                           {new Date(row.createdAt).toLocaleDateString(
                             'pt-BR'
+                          )}
+                          {row.syncedToSheetAt && (
+                            <div className="mt-0.5 text-[10px] text-emerald-400/80">
+                              Sincronizada{' '}
+                              {new Date(row.syncedToSheetAt).toLocaleDateString(
+                                'pt-BR'
+                              )}
+                            </div>
                           )}
                         </td>
                         <td className="py-3 pr-4">

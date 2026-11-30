@@ -345,6 +345,8 @@ export function PreLaunchForm({ onSubmitted }: PreLaunchFormProps) {
             ).map((opt) => (
               <label
                 key={opt.value}
+                htmlFor={`format-${opt.value}`}
+                aria-label={opt.title}
                 className={`flex cursor-pointer items-start gap-3 rounded-lg border p-3 transition-colors ${
                   formatPreference === opt.value
                     ? 'border-[#D99B26] bg-[#D99B26]/10'
@@ -352,6 +354,7 @@ export function PreLaunchForm({ onSubmitted }: PreLaunchFormProps) {
                 }`}
               >
                 <input
+                  id={`format-${opt.value}`}
                   type="radio"
                   name="formatPreference"
                   value={opt.value}

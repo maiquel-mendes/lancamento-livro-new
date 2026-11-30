@@ -1,9 +1,9 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { NextResponse } from 'next/server';
 import { auth } from '@/lib/auth/auth';
 import { createPreLaunchForm } from '@/lib/formsApi';
 import { DEFAULT_SCRIPT_CONFIG } from '@/data/bookContent';
 
-export async function POST(req: NextRequest) {
+export async function POST() {
   try {
     const session = await auth();
     if (!session?.accessToken) {

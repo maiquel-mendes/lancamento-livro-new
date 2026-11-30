@@ -4,9 +4,9 @@ import { render, screen, fireEvent, waitFor, act } from '@testing-library/react'
 import { PreLaunchForm } from '@/components/PreLaunchForm';
 
 const mockFetch = jest.fn();
-(global as any).fetch = mockFetch;
+global.fetch = mockFetch as unknown as typeof fetch;
 
-const mockResponse = (status: number, body: any) => ({
+const mockResponse = (status: number, body: unknown) => ({
   ok: status >= 200 && status < 300,
   status,
   json: async () => body,
