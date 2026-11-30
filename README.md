@@ -1,36 +1,88 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# A Ordem no Cárcere — Pré-Lançamento
 
-## Getting Started
+Landing page de pré-lançamento do livro *"A Ordem no Cárcere: Como o Estado aprendeu a retomar suas prisões"*, de Maiquel Mendes.
 
-First, run the development server:
+## Stack
+- Next.js 15 (App Router)
+- NextAuth.js v5 (Google OAuth)
+- Tailwind CSS v4
+- Vercel Serverless Functions
+- Google Apps Script Web App (para gravação no Google Sheets)
+- Three.js (visualizador 3D do livro)
 
+## Funcionalidades
+- **Pública**: formulário de reserva de pré-lançamento, contador em tempo real, visualizador 3D 360°, FAQ, seção sobre a obra
+- **Admin** (apenas autor via OAuth): lista de reservas, filtros, busca, export CSV, criação/sincronização com Google Sheets, criação de Google Forms complementar
+
+## Regras do Projeto
+- Não mude o design, copy ou estrutura visual existente
+- Não adicione dependências desnecessárias
+- Código limpo, comentado onde necessário
+- Não faça commit na `main` — crie branches para feat/fix/chore; merge somente com autorização
+- Painel admin acessível apenas via OAuth (e-mail autorizado: `maiquelbsb@gmail.com`)
+
+## Começando (Desenvolvimento Local)
+
+### 1. Instalar dependências
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+### 2. Configurar variáveis de ambiente
+```bash
+cp .env.example .env.local
+```
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Edite `.env.local` com:
+- `NEXTAUTH_URL=http://localhost:3000`
+- `NEXTAUTH_SECRET=$(openssl rand -base64 32)`
+- `GOOGLE_CLIENT_ID` e `GOOGLE_CLIENT_SECRET` (Google Cloud Console)
+- `ADMIN_EMAIL=maiquelbsb@gmail.com`
+- `APPS_SCRIPT_URL` (URL do Google Apps Script Web App)
+- `APPS_SCRIPT_SECRET` (segredo compartilhado)
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+### 3. Rodar servidor de desenvolvimento
+```bash
+npm run dev
+```
 
-## Learn More
+Abra [http://localhost:3000](http://localhost:3000) no navegador.
 
-To learn more about Next.js, take a look at the following resources:
+### 4. Rodar build de produção
+```bash
+npm run build
+npm run start
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+### 5. Lint
+```bash
+npm run lint
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Deploy na Vercel
+1. Conecte o repositório ao [Vercel](https://vercel.com)
+2. Adicione todas as variáveis de ambiente do `.env.example`
+3. Deploy automático a cada push na `main`
 
-## Deploy on Vercel
+## Google Apps Script (Standalone Web App)
+1. Acesse [script.google.com](https://script.google.com)
+2. Crie um novo projeto e cole `apps-script/Code.gs` + `appsscript.json`
+3. Execute `setupMasterSpreadsheet()` uma vez para criar a planilha mestra
+4. Copie o ID da planilha e defina como `MASTER_SHEET_ID` nas Propriedades do Script
+5. Defina `ADMIN_SECRET` nas Propriedades do Script
+6. Deploy → Nova Implantação → App da Web
+   - Executar como: Eu
+   - Quem tem acesso: Qualquer pessoa
+7. Copie a URL e defina como `APPS_SCRIPT_URL` nas variáveis de ambiente
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Estrutura de Branches
+```
+main          ← protegida, sem commits diretos
+chore/*       ← setup, manutenção
+feat/*        ← novas funcionalidades
+fix/*         ← correções de bugs
+```
+Merge somente com autorização explícita.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Licença
+Privado — uso exclusivo do autor.
