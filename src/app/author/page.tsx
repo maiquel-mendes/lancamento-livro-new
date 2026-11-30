@@ -157,7 +157,7 @@ export default function AuthorPage() {
 
   const handleCreateSpreadsheet = async () => {
     if (!session?.accessToken) {
-      await signIn();
+      await signIn('google', { callbackUrl: '/author' });
       return;
     }
     setSheetBusy(true);
@@ -173,7 +173,7 @@ export default function AuthorPage() {
     } catch (err) {
       if (err instanceof GoogleSheetsApiError && err.status === 401) {
         // Token expired - signIn will handle refresh
-        await signIn();
+        await signIn('google', { callbackUrl: '/author' });
       }
       setStatusNotice({
         type: 'error',
@@ -190,7 +190,7 @@ export default function AuthorPage() {
   const handleConnectSheet = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!session?.accessToken) {
-      await signIn();
+      await signIn('google', { callbackUrl: '/author' });
       return;
     }
     const parsed = extractSpreadsheetId(sheetUrlInput);
@@ -217,7 +217,7 @@ export default function AuthorPage() {
       });
     } catch (err) {
       if (err instanceof GoogleSheetsApiError && err.status === 401) {
-        await signIn();
+        await signIn('google', { callbackUrl: '/author' });
       }
       setStatusNotice({
         type: 'error',
@@ -249,7 +249,7 @@ export default function AuthorPage() {
       });
     } catch (err) {
       if (err instanceof GoogleSheetsApiError && err.status === 401) {
-        await signIn();
+        await signIn('google', { callbackUrl: '/author' });
       }
       setConfirmOverwriteSheet(false);
       setStatusNotice({
@@ -266,7 +266,7 @@ export default function AuthorPage() {
 
   const handleCreateCompanionForm = async () => {
     if (!session?.accessToken) {
-      await signIn();
+      await signIn('google', { callbackUrl: '/author' });
       return;
     }
     setFormBusy(true);
@@ -280,7 +280,7 @@ export default function AuthorPage() {
       });
     } catch (err) {
       if (err instanceof GoogleFormsApiError && err.status === 401) {
-        await signIn();
+        await signIn('google', { callbackUrl: '/author' });
       }
       setStatusNotice({
         type: 'error',
@@ -397,7 +397,7 @@ export default function AuthorPage() {
             <div className="mt-6 flex justify-center">
               <button
                 type="button"
-                onClick={() => signIn()}
+                onClick={() => signIn('google', { callbackUrl: '/author' })}
                 className="gsi-material-button shrink-0 whitespace-nowrap"
               >
                 <div className="gsi-material-button-state" />
