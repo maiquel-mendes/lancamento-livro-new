@@ -78,6 +78,7 @@ export async function middleware(req: NextRequest) {
   // Auth protection for admin routes
   if (pathname.startsWith('/author') || pathname.startsWith('/api/admin/')) {
     const token = await getToken({ req, secret: process.env.NEXTAUTH_SECRET });
+    console.log('[MIDDLEWARE] pathname:', pathname, 'tokenFound:', !!token, 'secretDefined:', !!process.env.NEXTAUTH_SECRET);
     if (!token) {
       const signInUrl = new URL('/api/auth/signin', req.url);
       signInUrl.searchParams.set('callbackUrl', req.url);
