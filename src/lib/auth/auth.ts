@@ -67,6 +67,17 @@ export const authOptions = {
     strategy: 'jwt' as const,
     maxAge: 30 * 24 * 60 * 60, // 30 days
   },
+  cookies: {
+    sessionToken: {
+      name: 'authjs.session-token',
+      options: {
+        httpOnly: true,
+        sameSite: 'lax' as const,
+        path: '/',
+        secure: process.env.NEXTAUTH_URL?.startsWith('https') ?? false,
+      },
+    },
+  },
   secret: process.env.NEXTAUTH_SECRET,
   debug: true,
 };
