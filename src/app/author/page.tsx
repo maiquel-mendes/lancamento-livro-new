@@ -12,7 +12,8 @@ import {
   Search,
   Trash2,
 } from 'lucide-react';
-import { signIn, signOut, useSession } from 'next-auth/react';
+import { signIn, useSession } from 'next-auth/react';
+import { useRouter } from 'next/navigation';
 import {
   DEFAULT_SCRIPT_CONFIG,
   FORMAT_LABELS,
@@ -37,6 +38,7 @@ import { ConfirmModal } from '@/components/ConfirmModal';
 type FilterKey = 'all' | 'brasilia' | 'online' | 'presencial';
 
 export default function AuthorPage() {
+  const router = useRouter();
   const { data: session, status } = useSession();
   const [reservations, setReservations] = useState<ReservationRecord[]>([]);
   const [loadingList, setLoadingList] = useState(false);
@@ -446,7 +448,7 @@ export default function AuthorPage() {
           <div>
             <button
               type="button"
-              onClick={() => signOut({ callbackUrl: '/' })}
+              onClick={() => router.push('/')}
               className="inline-flex items-center gap-2 text-xs font-medium text-[#E5A93C] hover:underline"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
