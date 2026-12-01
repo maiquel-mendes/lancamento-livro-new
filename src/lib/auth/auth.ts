@@ -47,6 +47,7 @@ export const authOptions = {
     async signIn({ user }: { user: User }) {
       // Only allow the admin email
       const email = user.email?.toLowerCase().trim();
+      console.log('[NEXTAUTH signIn] email:', email, 'adminEmail:', adminEmail);
       return email === adminEmail;
     },
     async jwt({ token, account }: { token: JWT; account?: Account | null }) {
@@ -67,7 +68,7 @@ export const authOptions = {
     maxAge: 30 * 24 * 60 * 60, // 30 days
   },
   secret: process.env.NEXTAUTH_SECRET,
-  debug: process.env.NODE_ENV === 'development',
+  debug: true,
 };
 
 // Export the NextAuth handler for use in API routes
